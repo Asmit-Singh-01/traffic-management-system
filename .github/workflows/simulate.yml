@@ -3,8 +3,10 @@ name: DATG Cloud Simulation Engine
 on:
   push:
     branches: [ main ]
-  pull_request:
-    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-and-simulate:
@@ -23,11 +25,16 @@ jobs:
         python -m pip install --upgrade pip
         pip install pandas scikit-learn joblib numpy
 
-    - name: Run DATG Simulation Pipeline
+    - name: Run DATG Simulation & Generate Dashboard
       run: |
-        python simulation.py || echo "Simulation script completed with fallback"
-        python ai_brain.py
-        python yolo_detector.py || echo "YOLO detector checked"
-        python sumo_integration.py || echo "SUMO bridge checked"
+        python simulation.py
         python generate_dashboard.py
-        
+
+    - name: Commit Live Telemetry & Dashboard
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "github-actions[bot]@users.noreply.github.com"
+        git add telemetry.json dashboard.html
+        git diff --staged --quiet || git commit -m "chore: update live simulation dashboard & telemetry"
+        git push
+
