@@ -32,7 +32,7 @@
     }
     .title { font-size: 16px; font-weight: 800; color: #fff; }
     .sub { font-size: 12px; color: #38bdf8; margin-top: 2px; }
-    .stats { display: flex; gap: 16px; font-size: 13px; flex-wrap: wrap; }
+    .stats { display: flex; gap: 14px; font-size: 13px; flex-wrap: wrap; }
     .pill {
       background: rgba(30, 41, 59, 0.9);
       padding: 6px 12px;
@@ -55,11 +55,11 @@
   <div class="hud">
     <div>
       <div class="title">DATG 3D Sub-Network Traffic Controller</div>
-      <div class="sub">Drag to orbit • Scroll to zoom • Live multi-junction mesh animation</div>
+      <div class="sub">Steps: "T-6, T-5, T-4, T-3, T-2, T-1, Live" • Live multi-junction mesh animation</div>
     </div>
     <div class="stats">
-      <div class="pill">Peak Flow: <b>20 veh/cy</b></div>
-      <div class="pill">Avg Delay: <b>95.4s</b></div>
+      <div class="pill">Peak Flow: <b>185 veh/cycle</b></div>
+      <div class="pill">Avg Delay: <b>31.2s</b></div>
       <div class="pill">Recovery: <b>12 ticks</b></div>
     </div>
     <button class="btn" id="snapBtn">Download 3D Snapshot</button>
@@ -79,14 +79,11 @@
     camera.position.set(0, 14, 22);
     camera.lookAt(0, 0, 0);
 
-    const ambient = new THREE.AmbientLight(0xffffff, 0.8);
-    scene.add(ambient);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.85));
     const dirLight = new THREE.DirectionalLight(0x38bdf8, 1.2);
     dirLight.position.set(10, 20, 10);
     scene.add(dirLight);
-
-    const grid = new THREE.GridHelper(32, 32, 0x1e293b, 0x0f172a);
-    scene.add(grid);
+    scene.add(new THREE.GridHelper(32, 32, 0x1e293b, 0x0f172a));
 
     const coords = [
       [0, 0, 0], [6, 0, 2], [11, 0, -2],
@@ -111,11 +108,9 @@
     const lineMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.7 });
     links.forEach(([a, b]) => {
       const pts = [nodeMeshes[a].position, nodeMeshes[b].position];
-      const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
-      scene.add(new THREE.Line(lineGeo, lineMat));
+      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
     });
 
-    // Moving traffic vehicles along sub-network routes
     const vehicles = [];
     const vehGeo = new THREE.BoxGeometry(0.45, 0.25, 0.8);
     for (let i = 0; i < 24; i++) {
@@ -126,7 +121,6 @@
       vehicles.push({ mesh: v, a, b, t: (i * 0.13) % 1, speed: 0.004 + (i % 4) * 0.0015 });
     }
 
-    // Simple mouse/touch drag orbit
     let isDragging = false, prevX = 0, prevY = 0, angle = 0.6;
     canvas.addEventListener("pointerdown", e => { isDragging = true; prevX = e.clientX; prevY = e.clientY; });
     window.addEventListener("pointerup", () => { isDragging = false; });
@@ -140,9 +134,8 @@
     function animate(time) {
       requestAnimationFrame(animate);
       if (!isDragging) angle += 0.0025;
-      const radius = 22;
-      camera.position.x = Math.cos(angle) * radius;
-      camera.position.z = Math.sin(angle) * radius;
+      camera.position.x = Math.cos(angle) * 22;
+      camera.position.z = Math.sin(angle) * 22;
       camera.lookAt(0, 0.5, 0);
 
       nodeMeshes.forEach((m, i) => {
