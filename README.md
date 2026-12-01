@@ -37,6 +37,13 @@
 
   <br />
 
+
+
+  ## 🌐 3D Sub-Network Traffic Control Topology
+
+![DATG 3D Sub-Network](./datg_3d_network.png)
+
+
   <!-- Visual Highlights Metric Cards -->
   <table>
     <tr>
