@@ -23,18 +23,17 @@ jobs:
     - name: Install Dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install pandas scikit-learn joblib numpy
+        pip install pandas scikit-learn joblib numpy matplotlib
 
-    - name: Run DATG Simulation & Generate Dashboard
+    - name: Run Simulation & Render 3D Sub-Network Visuals
       run: |
         python simulation.py
         python generate_dashboard.py
 
-    - name: Commit Live Telemetry & Dashboard
+    - name: Push 3D PNG Snapshot & Dashboard to Repo
       run: |
         git config user.name "github-actions[bot]"
         git config user.email "github-actions[bot]@users.noreply.github.com"
-        git add telemetry.json dashboard.html
-        git diff --staged --quiet || git commit -m "chore: update live simulation dashboard & telemetry"
+        git add telemetry.json dashboard.html datg_3d_network.png
+        git diff --staged --quiet || git commit -m "chore: render 3D sub-network PNG & dashboard"
         git push
-
