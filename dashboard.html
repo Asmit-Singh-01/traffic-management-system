@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DATG 3D Sub-Network Traffic Command</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #070b14;
+      color: #e2e8f0;
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+    .hud {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 14px 18px;
+      border-radius: 14px;
+    }
+    .title { font-size: 16px; font-weight: 800; color: #fff; }
+    .sub { font-size: 12px; color: #38bdf8; margin-top: 2px; }
+    .stats { display: flex; gap: 14px; font-size: 13px; flex-wrap: wrap; }
+    .pill {
+      background: rgba(30, 41, 59, 0.9);
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+    }
+    .btn {
+      background: #22c55e;
+      color: #052e16;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #scene { width: 100vw; height: 100vh; display: block; }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div>
+      <div class="title">DATG 3D Sub-Network Traffic Controller</div>
+      <div class="sub">Steps: "T-6, T-5, T-4, T-3, T-2, T-1, Live" • Live multi-junction mesh animation</div>
+    </div>
+    <div class="stats">
+      <div class="pill">Peak Flow: <b>185 veh/cycle</b></div>
+      <div class="pill">Avg Delay: <b>31.2s</b></div>
+      <div class="pill">Recovery: <b>12 ticks</b></div>
+    </div>
+    <button class="btn" id="snapBtn">Download 3D Snapshot</button>
+  </div>
+  <canvas id="scene"></canvas>
+
+  <script>
+    const canvas = document.getElementById("scene");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070b14);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(0, 14, 22);
+    camera.lookAt(0, 0, 0);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+    const dirLight = new THREE.DirectionalLight(0x38bdf8, 1.2);
+    dirLight.position.set(10, 20, 10);
+    scene.add(dirLight);
+    scene.add(new THREE.GridHelper(32, 32, 0x1e293b, 0x0f172a));
+
+    const coords = [
+      [0, 0, 0], [6, 0, 2], [11, 0, -2],
+      [3, 0, 7], [-5, 0, 5], [-4, 0, -6], [5, 0, -7]
+    ];
+
+    const nodeMeshes = [];
+    coords.forEach(([x, y, z], idx) => {
+      const geo = new THREE.SphereGeometry(0.65, 24, 24);
+      const mat = new THREE.MeshStandardMaterial({
+        color: idx % 2 === 0 ? 0x22c55e : 0xf59e0b,
+        emissive: idx % 2 === 0 ? 0x14532d : 0x78350f,
+        roughness: 0.3
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, y + 0.8, z);
+      scene.add(mesh);
+      nodeMeshes.push(mesh);
+    });
+
+    const links = [[0,1],[1,2],[0,3],[3,1],[0,4],[4,3],[0,5],[5,6],[6,2],[0,6]];
+    const lineMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.7 });
+    links.forEach(([a, b]) => {
+      const pts = [nodeMeshes[a].position, nodeMeshes[b].position];
+      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
+    });
+
+    const vehicles = [];
+    const vehGeo = new THREE.BoxGeometry(0.45, 0.25, 0.8);
+    for (let i = 0; i < 24; i++) {
+      const [a, b] = links[i % links.length];
+      const vehMat = new THREE.MeshStandardMaterial({ color: i % 5 === 0 ? 0xf43f5e : 0x38bdf8 });
+      const v = new THREE.Mesh(vehGeo, vehMat);
+      scene.add(v);
+      vehicles.push({ mesh: v, a, b, t: (i * 0.13) % 1, speed: 0.004 + (i % 4) * 0.0015 });
+    }
+
+    let isDragging = false, prevX = 0, prevY = 0, angle = 0.6;
+    canvas.addEventListener("pointerdown", e => { isDragging = true; prevX = e.clientX; prevY = e.clientY; });
+    window.addEventListener("pointerup", () => { isDragging = false; });
+    window.addEventListener("pointermove", e => {
+      if (!isDragging) return;
+      angle += (e.clientX - prevX) * 0.008;
+      camera.position.y = Math.max(4, Math.min(24, camera.position.y + (e.clientY - prevY) * 0.05));
+      prevX = e.clientX; prevY = e.clientY;
+    });
+
+    function animate(time) {
+      requestAnimationFrame(animate);
+      if (!isDragging) angle += 0.0025;
+      camera.position.x = Math.cos(angle) * 22;
+      camera.position.z = Math.sin(angle) * 22;
+      camera.lookAt(0, 0.5, 0);
+
+      nodeMeshes.forEach((m, i) => {
+        const s = 1 + 0.18 * Math.sin(time * 0.004 + i);
+        m.scale.set(s, s, s);
+      });
+
+      vehicles.forEach(v => {
+        v.t = (v.t + v.speed) % 1;
+        v.mesh.position.lerpVectors(nodeMeshes[v.a].position, nodeMeshes[v.b].position, v.t);
+        v.mesh.lookAt(nodeMeshes[v.b].position);
+      });
+
+      renderer.render(scene, camera);
+    }
+    animate(0);
+
+    document.getElementById("snapBtn").addEventListener("click", () => {
+      renderer.render(scene, camera);
+      const link = document.createElement("a");
+      link.download = "datg_3d_snapshot.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
