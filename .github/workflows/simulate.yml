@@ -2,8 +2,8 @@ name: Automated Traffic Simulation & Commit
 
 on:
   schedule:
-    - cron: "0 */4 * * *" # Runs every 4 hours = 6 times a day
-  workflow_dispatch: # Manual "Run workflow" button ke liye
+    - cron: "0 */4 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -23,7 +23,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pandas scikit-learn joblib
+          pip install pandas scikit-learn joblib matplotlib
 
       - name: Run simulation & update outputs
         run: |
@@ -32,8 +32,8 @@ jobs:
 
       - name: Commit and push changes
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "Asmit-Singh-01"
+          git config user.email "asmitsingh044@gmail.com"
           git add -A
           if git diff --staged --quiet; then
             echo "No changes to commit"
