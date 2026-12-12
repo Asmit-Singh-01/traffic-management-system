@@ -29,6 +29,8 @@ jobs:
         run: |
           python simulation.py
           python generate_dashboard.py
+          echo "Last run: $(date -u)" > last_run.txt
+
 
       - name: Commit and push changes
         run: |
