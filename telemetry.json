@@ -1,15 +1,15 @@
 {
   "steps": 20,
-  "avg_queue_delay": 95.13,
+  "avg_queue_delay": 97.34,
   "peak_throughput": 20,
   "latest_delays": [
-    115.9,
-    120.4,
-    126.7,
-    123.55,
-    133.45,
+    129.85,
     131.65,
-    131.65
+    128.05,
+    137.5,
+    137.5,
+    148.75,
+    156.85
   ],
   "recovery_ticks": 12
 }
